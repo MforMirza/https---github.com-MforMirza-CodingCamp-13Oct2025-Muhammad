@@ -1,110 +1,68 @@
-let tasks = [];
-        let filterMode = 'all'; // 'all', 'pending', 'completed'
+const addBtn = document.getElementById("addTask");
+const deleteAllBtn = document.getElementById("deleteAll");
+const taskInput = document.getElementById("taskInput");
+const dueDateInput = document.getElementById("dueDate");
+const taskList = document.getElementById("taskList");
 
-        function addTask() {
-            const taskInput = document.getElementById('taskInput');
-            const dateInput = document.getElementById('dateInput');
-            
-            if (taskInput.value.trim() === '') {
-                alert('Please enter a task');
-                return;
-            }
+function renderTasks() {
+  const tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+  taskList.innerHTML = "";
 
-            const task = {
-                id: Date.now(),
-                name: taskInput.value.trim(),
-                date: dateInput.value || new Date().toISOString().split('T')[0],
-                completed: false
-            };
+  if (tasks.length === 0) {
+    taskList.innerHTML = `<tr><td colspan="4" class="no-task">No task found</td></tr>`;
+    return;
+  }
 
-            tasks.push(task);
-            taskInput.value = '';
-            dateInput.value = '';
-            renderTasks();
-        }
+  tasks.forEach((task, index) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${task.text}</td>
+      <td>${task.dueDate || "-"}</td>
+      <td>${task.completed ? "Completed" : "Pending"}</td>
+      <td>
+        <button class="action-btn" onclick="toggleStatus(${index})">✔</button>
+        <button class="action-btn" onclick="deleteTask(${index})">🗑</button>
+      </td>
+    `;
+    taskList.appendChild(tr);
+  });
+}
 
-        function deleteTask(id) {
-            tasks = tasks.filter(task => task.id !== id);
-            renderTasks();
-        }
+function addTask() {
+  const text = taskInput.value.trim();
+  const dueDate = dueDateInput.value;
 
-        function toggleComplete(id) {
-            const task = tasks.find(task => task.id === id);
-            if (task) {
-                task.completed = !task.completed;
-                renderTasks();
-            }
-        }
+  if (!text) return;
 
-        function deleteAllTasks() {
-            if (tasks.length === 0) return;
-            if (confirm('Are you sure you want to delete all tasks?')) {
-                tasks = [];
-                renderTasks();
-            }
-        }
+  const tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+  tasks.push({ text, dueDate, completed: false });
+  localStorage.setItem("tasks", JSON.stringify(tasks));
 
-        function filterTasks() {
-            if (filterMode === 'all') {
-                filterMode = 'pending';
-            } else if (filterMode === 'pending') {
-                filterMode = 'completed';
-            } else {
-                filterMode = 'all';
-            }
-            renderTasks();
-        }
+  taskInput.value = "";
+  dueDateInput.value = "";
+  renderTasks();
+}
 
-        function formatDate(dateString) {
-            const date = new Date(dateString);
-            const month = String(date.getMonth() + 1).padStart(2, '0');
-            const day = String(date.getDate()).padStart(2, '0');
-            const year = date.getFullYear();
-            return `${month}/${day}/${year}`;
-        }
+function deleteTask(index) {
+  const tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+  tasks.splice(index, 1);
+  localStorage.setItem("tasks", JSON.stringify(tasks));
+  renderTasks();
+}
 
-        function renderTasks() {
-            const taskList = document.getElementById('taskList');
-            
-            let filteredTasks = tasks;
-            if (filterMode === 'pending') {
-                filteredTasks = tasks.filter(task => !task.completed);
-            } else if (filterMode === 'completed') {
-                filteredTasks = tasks.filter(task => task.completed);
-            }
+function deleteAll() {
+  localStorage.removeItem("tasks");
+  renderTasks();
+}
 
-            if (filteredTasks.length === 0) {
-                taskList.innerHTML = '<div class="empty-state">No task found</div>';
-                return;
-            }
+function toggleStatus(index) {
+  const tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+  tasks[index].completed = !tasks[index].completed;
+  localStorage.setItem("tasks", JSON.stringify(tasks));
+  renderTasks();
+}
 
-            taskList.innerHTML = filteredTasks.map(task => `
-                <div class="task-item ${task.completed ? 'completed' : ''}">
-                    <div class="task-name">${task.name}</div>
-                    <div class="task-date">${formatDate(task.date)}</div>
-                    <div>
-                        <span class="task-status ${task.completed ? 'status-completed' : 'status-pending'}">
-                            ${task.completed ? 'Completed' : 'Pending'}
-                        </span>
-                    </div>
-                    <div class="task-actions">
-                        <button class="btn-complete" onclick="toggleComplete(${task.id})" title="Toggle Complete">
-                            ✓
-                        </button>
-                        <button class="btn-delete" onclick="deleteTask(${task.id})" title="Delete">
-                            ✕
-                        </button>
-                    </div>
-                </div>
-            `).join('');
-        }
+addBtn.addEventListener("click", addTask);
+deleteAllBtn.addEventListener("click", deleteAll);
 
-        // Allow adding task with Enter key
-        document.getElementById('taskInput').addEventListener('keypress', function(e) {
-            if (e.key === 'Enter') {
-                addTask();
-            }
-        });
-
-        // Initialize
-        renderTasks();
+document.addEventListener("DOMContentLoaded", renderTasks);
